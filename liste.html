@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Liste</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Liste">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" href="liste-icon.png">
+<style>
+:root{color-scheme:light dark;--bg:#fafaf8;--tx:#111;--mu:#8a8a85;--bd:#e8e8e4;--rd:#b3261e;--gr:#2e7d4f;--yl:#c99700}
+@media(prefers-color-scheme:dark){:root{--bg:#0e0e0e;--tx:#ededea;--mu:#7d7d78;--bd:#242422;--rd:#e5776f;--gr:#6fc08f;--yl:#e6b422}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--tx);font:400 16px/1.4 -apple-system,system-ui,Helvetica,Arial,sans-serif}
+body{padding:calc(env(safe-area-inset-top,0px) + 18px) 24px calc(env(safe-area-inset-bottom,0px) + 60px)}
+.card{padding:0 0 26px;margin:0 0 26px;border-bottom:1px solid var(--bd)}
+.card:last-child{border:0}
+h2{font-size:11px;font-weight:500;text-transform:uppercase;letter-spacing:.14em;color:var(--mu);margin:0 0 14px}
+.mu{color:var(--mu);font-size:13px}.ok{color:var(--gr)}.bad{color:var(--rd)}
+.big{font-size:46px;font-weight:200;letter-spacing:-.03em;line-height:1.1;margin:4px 0 10px;font-variant-numeric:tabular-nums}
+button,input{font:inherit;color:var(--tx)}
+.btn{background:var(--tx);color:var(--bg);border:0;border-radius:10px;padding:15px;width:100%;font-size:15px;font-weight:500;letter-spacing:.03em;margin-top:12px}
+.btn.s{background:none;color:var(--tx);border:1px solid var(--bd)}
+.btn.d{background:none;color:var(--rd);border:1px solid var(--bd)}
+.lists{display:flex;gap:8px;overflow-x:auto;margin:0 -24px 24px;padding:2px 24px;-webkit-overflow-scrolling:touch}
+.lists button{flex:none;border:1px solid var(--bd);background:none;border-radius:20px;padding:8px 15px;font-size:14px;color:var(--mu)}
+.lists button.on{background:var(--tx);color:var(--bg);border-color:var(--tx)}
+.bar{height:4px;background:var(--bd);border-radius:2px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--gr);transition:width .25s}
+.it{display:flex;align-items:center;gap:16px;padding:15px 0;border-bottom:1px solid var(--bd);cursor:pointer;user-select:none;-webkit-user-select:none}
+.it:last-child{border:0}
+.ck{width:30px;height:30px;border-radius:50%;border:1.5px solid var(--mu);flex:none;display:flex;align-items:center;justify-content:center;color:transparent;font-size:17px;transition:all .15s}
+.it.on .ck{background:var(--gr);border-color:var(--gr);color:#fff}
+.tx{flex:1;font-size:18px;min-width:0;word-break:break-word}
+.it.on .tx{color:var(--mu);text-decoration:line-through}
+.x{background:none;border:0;color:var(--rd);font-size:18px;padding:6px 4px}
+.add{display:flex;gap:10px;margin-top:16px}
+.add input{flex:1}
+.add .btn{width:auto;margin:0;padding:0 18px}
+input{width:100%;padding:11px 0;border:0;border-bottom:1px solid var(--bd);border-radius:0;background:none;font-size:17px;-webkit-appearance:none;appearance:none;outline:0}
+input:focus{border-bottom-color:var(--tx)}
+input[type=time]{width:auto;min-width:120px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0}
+.chip{border:1px solid var(--bd);background:none;border-radius:20px;padding:7px 14px;font-size:14px;color:var(--mu)}
+.chip.on{border-color:var(--tx);color:var(--tx)}
+.days{display:flex;gap:6px;margin:6px 0 4px}
+.days button{flex:1;border:1px solid var(--bd);background:none;border-radius:8px;padding:10px 0;font-size:13px;color:var(--mu)}
+.days button.on{background:var(--tx);color:var(--bg);border-color:var(--tx)}
+.due{background:none;border:1px solid var(--tx);border-radius:12px;padding:14px 16px;margin:0 0 22px;cursor:pointer}
+.lk{background:none;border:0;color:var(--mu);font-size:13px;text-decoration:underline;text-underline-offset:3px;padding:8px 0}
+#ov{position:fixed;inset:0;background:var(--bg);z-index:20;overflow-y:auto;padding:calc(env(safe-area-inset-top,0px) + 18px) 24px 50px}
+.bigck{width:110px;height:110px;border-radius:50%;background:var(--gr);color:#fff;display:flex;align-items:center;justify-content:center;font-size:64px;margin:40px auto 24px}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 18px);background:var(--tx);color:var(--bg);padding:10px 18px;border-radius:8px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90%;z-index:30}
+#toast.on{opacity:1}
+.hid{display:none}
+</style></head><body>
+<div id="app"></div>
+<div id="ov" class="hid"></div>
+<div id="toast"></div>
+<script>
+var KEY='liste_v1',db={cur:null,lists:[]},ui={edit:false},seq=0;
+var $=function(s){return document.querySelector(s)};
+function newId(){return Date.now()*100+(seq++%100)}
+function pad2(n){return String(n).padStart(2,'0')}
+function today(){var d=new Date();return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate())}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function toast(t){var e=$('#toast');e.textContent=t;e.className='on';clearTimeout(toast.t);toast.t=setTimeout(function(){e.className=''},2400)}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){toast('Salvataggio non riuscito')}}
+function mkItems(a){return a.map(function(t){return{id:newId(),t:t,ok:false}})}
+function newList(name,items){return{id:newId(),name:name,items:mkItems(items||[]),rem:{on:false,t:'18:00',d:[1,3,5]},auto:false,last:today()}}
+function load(){try{var r=localStorage.getItem(KEY);if(r){var x=JSON.parse(r);if(x&&Array.isArray(x.lists)&&x.lists.length){db=x;return}}}catch(e){}
+ var l=newList('Palestra',['Asciugamano','Scarpe da palestra','Ciabatte per la doccia','Shampoo e bagnoschiuma','Maglietta e pantaloncini di ricambio','Borraccia','Cuffie','Lucchetto per l\'armadietto']);db={cur:l.id,lists:[l]};save()}
+function cur(){var l=db.lists.filter(function(x){return x.id===db.cur})[0];if(!l){l=db.lists[0];db.cur=l.id}return l}
+function dayReset(){var t=today(),ch=false;db.lists.forEach(function(l){if(l.last!==t){if(l.auto)l.items.forEach(function(i){i.ok=false});l.last=t;ch=true}});if(ch)save()}
+
+/* promemoria di partenza (nell'app) */
+function due(){var now=new Date(),dow=(now.getDay()+6)%7+1,min=now.getHours()*60+now.getMinutes(),out=[];
+ db.lists.forEach(function(l){if(!l.rem||!l.rem.on||l.rem.d.indexOf(dow)<0)return;var p=l.rem.t.split(':'),diff=(+p[0]*60+ +p[1])-min;if(diff<=60&&diff>=-30)out.push({l:l,diff:diff,miss:l.items.filter(function(i){return !i.ok}).length})});return out}
+function render(){var L=cur(),n=L.items.length,d=L.items.filter(function(i){return i.ok}).length,h='';
+ due().forEach(function(x){h+='<div class="due" data-go="'+x.l.id+'"><b>'+(x.diff>0?'Tra '+x.diff+' min':x.diff===0?'È ora':'In ritardo di '+(-x.diff)+' min')+' · '+esc(x.l.name)+'</b><div class="'+(x.miss?'bad':'ok')+'" style="margin-top:3px">'+(x.miss?'Mancano ancora '+x.miss+(x.miss===1?' cosa':' cose'):'Hai tutto ✓')+'</div></div>'});
+ h+='<div class="lists">'+db.lists.map(function(l){return'<button data-l="'+l.id+'" class="'+(l.id===db.cur?'on':'')+'">'+esc(l.name)+'</button>'}).join('')+'<button id="nl">+ Lista</button></div>';
+ h+='<div class="card"><div class="mu">'+esc(L.name)+'</div><div class="big">'+d+' / '+n+'</div><div class="bar"><i style="width:'+(n?d/n*100:0)+'%"></i></div>'+(n&&d===n?'<div class="ok" style="margin-top:12px;font-size:17px">Tutto pronto ✓</div>':'')+'</div>';
+ h+='<div class="card">';
+ if(!n)h+='<div class="mu">La lista è vuota. Aggiungi la prima cosa qui sotto.</div>';
+ L.items.forEach(function(i){h+='<div class="it'+(i.ok?' on':'')+'" data-t="'+i.id+'"><span class="ck">✓</span><span class="tx">'+esc(i.t)+'</span>'+(ui.edit?'<button class="x" data-dx="'+i.id+'">✕</button>':'')+'</div>'});
+ h+='<div class="add"><input id="ni" placeholder="Aggiungi una cosa…" enterkeyhint="done" autocomplete="off"><button class="btn" id="na">+</button></div>';
+ h+='<button class="btn" id="go">Parto! Controlla</button><button class="btn s" id="rs">Azzera le spunte</button><button class="btn s" id="ed">'+(ui.edit?'Fine modifiche':'Modifica elenco')+'</button>';
+ if(ui.edit)h+='<button class="btn s" id="rn">Rinomina lista</button>'+(db.lists.length>1?'<button class="btn d" id="dl">Elimina lista</button>':'');
+ h+='</div>';
+ var R=L.rem,names=['L','M','M','G','V','S','D'];
+ h+='<div class="card"><h2>Promemoria di partenza</h2><div class="row"><span>Avvisami prima di partire</span><button class="chip'+(R.on?' on':'')+'" id="ron">'+(R.on?'Sì':'No')+'</button></div>'+
+  '<div class="row"><span>Ora di partenza</span><input type="time" id="rt" value="'+R.t+'"></div><div class="days">'+names.map(function(x,i){return'<button data-rd="'+(i+1)+'" class="'+(R.d.indexOf(i+1)>=0?'on':'')+'">'+x+'</button>'}).join('')+'</div>'+
+  '<div class="mu" style="margin:10px 0 4px">Quando apri l\'app vicino all\'ora di partenza compare un avviso in alto. Per ricevere la notifica anche con l\'app chiusa, aggiungi un evento ripetuto al Calendario: avvisa 30 minuti prima e all\'ora di partenza.</div>'+
+  '<button class="btn s" id="ics">Aggiungi al Calendario</button><button class="lk" id="ics2">Se non si apre: scarica il file</button>'+
+  '<div class="row" style="margin-top:12px"><span>Azzera le spunte ogni giorno</span><button class="chip'+(L.auto?' on':'')+'" id="auto">'+(L.auto?'Sì':'No')+'</button></div></div>';
+ h+='<div class="card"><h2>Backup</h2><button class="btn s" id="ex" style="margin-top:0">Esporta backup (.json)</button><button class="btn s" id="im">Importa backup</button><input type="file" id="fi" accept=".json,application/json" class="hid"></div>';
+ $('#app').innerHTML=h}
+
+/* schermata Parto */
+function goView(){var L=cur(),miss=L.items.filter(function(i){return !i.ok}),h='<div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:13px;font-weight:500;letter-spacing:.14em;text-transform:uppercase">'+esc(L.name)+'</b></div>';
+ if(!L.items.length)h+='<div class="mu" style="margin-top:30px">La lista è vuota.</div>';
+ else if(!miss.length)h+='<div style="text-align:center"><div class="bigck">✓</div><div class="big" style="font-size:40px">Hai tutto</div><div class="mu">«'+esc(L.name)+'» è pronta. Buon viaggio!</div></div>';
+ else h+='<div class="mu" style="margin-top:26px;text-align:center">Aspetta! Ti manca ancora</div><div class="big bad" style="text-align:center;font-size:84px">'+miss.length+'</div>'+miss.map(function(i){return'<div class="it" data-gt="'+i.id+'"><span class="ck">✓</span><span class="tx">'+esc(i.t)+'</span></div>'}).join('')+'<div class="mu" style="margin-top:8px">Tocca una cosa per segnarla come presa.</div>';
+ h+='<button class="btn'+(miss.length?' s':'')+'" id="gc" style="margin-top:28px">'+(miss.length?'Parto lo stesso':'Chiudi')+'</button>';
+ var o=$('#ov');o.innerHTML=h;o.className=''}
+function closeGo(){$('#ov').className='hid';$('#ov').innerHTML='';render()}
+
+/* calendario (.ics) */
+function icsEsc(s){return String(s).replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\r?\n/g,'\\n')}
+function makeICS(L){var days=L.rem.d.slice().sort(),codes=['MO','TU','WE','TH','FR','SA','SU'],now=new Date(),p=L.rem.t.split(':'),start=null,i;
+ for(i=0;i<8;i++){var c=new Date(now.getFullYear(),now.getMonth(),now.getDate()+i,+p[0],+p[1]);if(days.indexOf((c.getDay()+6)%7+1)>=0&&c>now){start=c;break}}
+ if(!start)return null;
+ var f=function(d){return d.getFullYear()+pad2(d.getMonth()+1)+pad2(d.getDate())+'T'+pad2(d.getHours())+pad2(d.getMinutes())+'00'},end=new Date(start.getTime()+15*60000),
+  u=now.getUTCFullYear()+pad2(now.getUTCMonth()+1)+pad2(now.getUTCDate())+'T'+pad2(now.getUTCHours())+pad2(now.getUTCMinutes())+pad2(now.getUTCSeconds())+'Z',
+  desc='Controlla di avere tutto prima di partire:\n'+L.items.map(function(x){return'- '+x.t}).join('\n');
+ return['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Liste//IT','CALSCALE:GREGORIAN','BEGIN:VEVENT','UID:lista-'+L.id+'-'+Date.now()+'@liste','DTSTAMP:'+u,'DTSTART:'+f(start),'DTEND:'+f(end),
+  'RRULE:FREQ=WEEKLY;BYDAY='+days.map(function(d){return codes[d-1]}).join(','),'SUMMARY:'+icsEsc('Partenza: '+L.name+' - controlla le cose'),'DESCRIPTION:'+icsEsc(desc),
+  'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+icsEsc('Tra 30 minuti: '+L.name),'TRIGGER:-PT30M','END:VALARM',
+  'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+icsEsc('Ora di partire: '+L.name+'. Hai preso tutto?'),'TRIGGER:PT0M','END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n')}
+function dl(name,type,bytes){
+ var blob=new Blob([bytes],{type:type});
+ try{var f=new File([blob],name,{type:type});if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f]}).catch(function(){});return}}catch(e){}
+ var u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();
+ setTimeout(function(){URL.revokeObjectURL(u)},60000);toast('File pronto: controlla i Download')}
+
+function addItem(){var inp=$('#ni'),t=inp.value.trim();if(!t)return;cur().items.push({id:newId(),t:t,ok:false});save();render();var n=$('#ni');if(n)n.focus()}
+document.addEventListener('click',function(e){
+ var t=e.target.closest('[data-t],[data-dx],[data-l],[data-rd],[data-go],[data-gt],button')||e.target,d=t.dataset||{},id=t.id,L=cur();
+ if(d.dx){var x=+d.dx;L.items=L.items.filter(function(i){return i.id!==x});save();return render()}
+ if(d.t){var it=L.items.filter(function(i){return i.id===+d.t})[0];if(it){it.ok=!it.ok;save();render()}return}
+ if(d.gt){var g=L.items.filter(function(i){return i.id===+d.gt})[0];if(g){g.ok=true;save();goView()}return}
+ if(d.l){db.cur=+d.l;ui.edit=false;save();return render()}
+ if(d.go){db.cur=+d.go;save();return goView()}
+ if(d.rd){var k=+d.rd,ix=L.rem.d.indexOf(k);if(ix>=0)L.rem.d.splice(ix,1);else L.rem.d.push(k);save();return render()}
+ if(id==='nl'){var nm=prompt('Nome della nuova lista (es. Lavoro, Viaggio)');if(nm&&nm.trim()){var nl=newList(nm.trim(),[]);db.lists.push(nl);db.cur=nl.id;save();render()}return}
+ if(id==='na')return addItem();
+ if(id==='go')return goView();
+ if(id==='gc')return closeGo();
+ if(id==='rs'){L.items.forEach(function(i){i.ok=false});save();render();return toast('Spunte azzerate')}
+ if(id==='ed'){ui.edit=!ui.edit;return render()}
+ if(id==='rn'){var rn=prompt('Nuovo nome della lista',L.name);if(rn&&rn.trim()){L.name=rn.trim();save();render()}return}
+ if(id==='dl'){if(confirm('Eliminare la lista «'+L.name+'»?')){db.lists=db.lists.filter(function(l){return l.id!==L.id});db.cur=db.lists[0].id;ui.edit=false;save();render()}return}
+ if(id==='ron'){L.rem.on=!L.rem.on;save();return render()}
+ if(id==='auto'){L.auto=!L.auto;save();return render()}
+ if(id==='ics'||id==='ics2'){if(!L.rem.d.length)return toast('Scegli almeno un giorno');var s=makeICS(L);if(!s)return toast('Non riesco a calcolare la prossima partenza');
+  if(id==='ics')window.location.href='data:text/calendar;charset=utf-8,'+encodeURIComponent(s);else dl('partenza_'+L.name.replace(/\W+/g,'_')+'.ics','text/calendar',new Uint8Array(new TextEncoder().encode(s)));return}
+ if(id==='ex')return dl('backup_liste_'+today()+'.json','application/json',new Uint8Array(new TextEncoder().encode(JSON.stringify(db))));
+ if(id==='im')return $('#fi').click();
+});
+document.addEventListener('change',function(e){
+ if(e.target.id==='rt'){var L=cur();if(e.target.value){L.rem.t=e.target.value;save()}return}
+ if(e.target.id!=='fi')return;var f=e.target.files[0];if(!f)return;var r=new FileReader();
+ r.onload=function(){try{var x=JSON.parse(r.result);if(!Array.isArray(x.lists)||!x.lists.length)throw 0;if(confirm('Sostituire le liste attuali con il backup ('+x.lists.length+' liste)?')){db=x;cur();save();render();toast('Backup ripristinato')}}catch(er){toast('File non valido')}};r.readAsText(f);e.target.value=''});
+document.addEventListener('keydown',function(e){if(e.key==='Enter'&&e.target&&e.target.id==='ni'){e.preventDefault();addItem()}});
+document.addEventListener('visibilitychange',function(){if(!document.hidden){dayReset();if($('#ov').className==='hid')render()}});
+setInterval(function(){if($('#ov').className==='hid'&&document.activeElement!==$('#ni'))render()},60000);
+load();dayReset();render();
+</script></body></html>
